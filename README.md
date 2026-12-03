@@ -97,6 +97,9 @@ To allow developers, evaluators, and stakeholders to test and inspect all offici
 | **FHIR Server Swagger** | `8000` | `http://localhost:8000/docs` | Direct FastAPI Swagger documentation for FHIR layer |
 | **FastMCP AI Gateway** | `8002` | `http://localhost:8002/mcp` | FastMCP streamable-HTTP endpoint for LLMs |
 | **FHIR Middleware** | `8005` | `http://localhost:8005` | RBAC gateway & rate-limiting proxy (`/api/v1/*`) |
+| **AI Agents (`backend/agents`)** | `8018` | `http://localhost:8018` | Intake, consultation, SOAP, document/PDF & voice agents |
+| **IAM / BetterAuth (`backend/iam`)** | `5001` | `http://localhost:5001` | Authentication, RBAC & JWKS token verification |
+| **FileNest (`backend/filenest`)** | `8000` | `http://localhost:8000` | Document & medical report storage service |
 | **PostgreSQL** | `5432` / `5436` | `localhost:5436` | Relational clinical database (`fhir-server`) |
 | **Redis** | `6379` / `6381` | `localhost:6381` | In-memory cache & sliding window limiter |
 
@@ -109,7 +112,7 @@ To allow developers, evaluators, and stakeholders to test and inspect all offici
 
 ```powershell
 # 1. Navigate to the frontend directory
-cd "d:\DrGodly New\frontend"
+cd frontend
 
 # 2. Start the Next.js development server
 npm run dev
@@ -126,13 +129,13 @@ npm run dev
 
 #### Step 1: Start PostgreSQL & Redis via Docker
 ```powershell
-cd "d:\DrGodly New\backend"
+cd backend
 docker compose up -d
 ```
 
 #### Step 2: Start Core FHIR Server (Port 8000)
 ```powershell
-cd "d:\DrGodly New\backend\fhir-server"
+cd backend/fhir-server
 uv run alembic upgrade head
 uv run fastapi dev app/main.py
 # ➔ Running at http://localhost:8000
@@ -140,21 +143,36 @@ uv run fastapi dev app/main.py
 
 #### Step 3: Start FastMCP AI Gateway (Port 8002)
 ```powershell
-cd "d:\DrGodly New\backend\fhir-mcp"
+cd backend/fhir-mcp
 uv run python -m app.main
 # ➔ Running at http://localhost:8002/mcp
 ```
 
 #### Step 4: Start FHIR Middleware Gateway (Port 8005)
 ```powershell
-cd "d:\DrGodly New\backend\fhir-gql"
+cd backend/fhir-gql
 uv run uvicorn app.main:app --port 8005 --reload
 # ➔ Running at http://localhost:8005
 ```
 
-#### Step 5: Start Frontend Application (Port 4000)
+#### Step 5: Start AI Agents, IAM & FileNest (Optional Full-Stack)
 ```powershell
-cd "d:\DrGodly New\frontend"
+# AI Agents (Port 8018)
+cd backend/agents
+uv run python main.py
+
+# BetterAuth IAM (Port 5001)
+cd backend/iam
+pnpm dev
+
+# FileNest Storage
+cd backend/filenest
+docker compose up -d
+```
+
+#### Step 6: Start Frontend Application (Port 4000)
+```powershell
+cd frontend
 npm run dev
 # ➔ Running at http://localhost:4000
 ```
@@ -181,9 +199,6 @@ DrGodly provides a unified Swagger UI where you can inspect, test, and execute r
 - **DPDP Act 2023 & HIPAA Compliance**: Role-based access control (RBAC), audit logging, and encryption at rest and in transit.
 - **Encrypted Telemedicine**: WebRTC media streams are protected with DTLS-SRTP end-to-end encryption.
 - **Tamper-Evident Prescriptions**: Every generated e-prescription contains an MCI registration stamp and a SHA-256 hashed QR code that pharmacies can verify offline.
-
----
-
 
 ---
 
