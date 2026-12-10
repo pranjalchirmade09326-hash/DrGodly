@@ -16,7 +16,7 @@
  * and can be reused by a non-React surface if needed.
  */
 
-export type WorkflowRouteId = 'overview' | 'patients' | 'patient' | 'appointments';
+export type WorkflowRouteId = 'overview' | 'patients' | 'preintake' | 'patient' | 'appointments';
 
 /**
  * `shell`  — sidebar + topbar chrome stays mounted around the outlet.
@@ -24,7 +24,7 @@ export type WorkflowRouteId = 'overview' | 'patients' | 'patient' | 'appointment
  */
 export type WorkflowRouteMode = 'shell' | 'focus';
 
-export type WorkflowIconKey = 'dashboard' | 'users' | 'patient' | 'calendar';
+export type WorkflowIconKey = 'dashboard' | 'users' | 'clipboard' | 'patient' | 'calendar';
 
 export type WorkflowRouteDefinition = {
   id: WorkflowRouteId;
@@ -65,6 +65,23 @@ export const WORKFLOW_ROUTES: readonly WorkflowRouteDefinition[] = [
     mode: 'shell',
     showInSidebar: true,
     widgets: ['Search filter', 'Patient list', 'Risk summary'],
+  },
+  {
+    id: 'preintake',
+    hash: '#/preintake',
+    label: 'Pre-Intake Visit',
+    headline: 'Pre-Intake Clinical Visit',
+    description: 'Automated pre-visit symptom intake, triage assessment and provider briefing.',
+    iconKey: 'clipboard',
+    mode: 'shell',
+    showInSidebar: true,
+    widgets: [
+      'Patient selector',
+      'Symptom assessment',
+      'Biometric telemetry',
+      'AI triage copilot',
+      'Encounter clearance',
+    ],
   },
   {
     id: 'patient',

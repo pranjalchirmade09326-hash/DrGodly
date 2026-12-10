@@ -693,26 +693,26 @@ function ScreensShowcaseContent() {
                 {/* Vitals Snapshot & Care Plan Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   <div className="lg:col-span-8 space-y-6">
-                    <Card className="rounded-3xl border-slate-200/80 shadow-[0_2px_16px_rgba(0,0,0,0.02)] p-6 bg-white">
+                    <Card className="rounded-3xl border-border bg-card p-6 shadow-xs">
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2.5">
-                          <Activity className="size-5 text-blue-600" />
-                          <h3 className="text-sm font-extrabold text-slate-900">Connected Device Telemetry</h3>
+                          <Activity className="size-5 text-primary" />
+                          <h3 className="text-sm font-extrabold text-foreground">Connected Device Telemetry</h3>
                         </div>
-                        <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[11px] font-bold">
+                        <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
                           Live Sync
                         </Badge>
                       </div>
                       <HealthSnapshotGrid />
                     </Card>
 
-                    <Card className="rounded-3xl border-slate-200/80 shadow-[0_2px_16px_rgba(0,0,0,0.02)] p-6 bg-white">
+                    <Card className="rounded-3xl border-border bg-card p-6 shadow-xs">
                       <div className="flex items-center justify-between mb-4">
                         <div className="flex items-center gap-2.5">
-                          <CalendarCheck className="size-5 text-teal-600" />
-                          <h3 className="text-sm font-extrabold text-slate-900">Today's Care Protocols & Adherence</h3>
+                          <CalendarCheck className="size-5 text-primary" />
+                          <h3 className="text-sm font-extrabold text-foreground">Today's Care Protocols & Adherence</h3>
                         </div>
-                        <span className="text-xs text-slate-500 font-medium">2 of 3 targets met</span>
+                        <span className="text-xs text-muted-foreground font-medium">2 of 3 targets met</span>
                       </div>
                       <CarePlanChecklist />
                     </Card>

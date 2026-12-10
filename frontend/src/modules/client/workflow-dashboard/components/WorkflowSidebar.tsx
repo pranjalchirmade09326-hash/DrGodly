@@ -16,7 +16,7 @@
  */
 
 import React from 'react';
-import { CalendarDays, LayoutDashboard, User, Users } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, LayoutDashboard, Sparkles, User, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DrGodlyLogo } from '@/components/shared/DrGodlyLogo';
 import { SIDEBAR_ROUTES, type WorkflowIconKey, type WorkflowRouteId } from '../router/routeTable';
@@ -25,6 +25,7 @@ import { DEMO_IDENTITY } from '../data/mockWorkflowData';
 const ROUTE_ICONS: Record<WorkflowIconKey, React.ComponentType<{ className?: string }>> = {
   dashboard: LayoutDashboard,
   users: Users,
+  clipboard: ClipboardCheck,
   patient: User,
   calendar: CalendarDays,
 };
@@ -56,12 +57,17 @@ export function WorkflowSidebarNav({
         <DrGodlyLogo size='sm' tagline='Routing Dashboard' className='focus-visible:outline-none' />
       </div>
 
-      <nav aria-label='Primary modules' className='min-w-0'>
-        <p className='px-2 pb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground'>
-          Modules
-        </p>
-        <ul className='space-y-1'>
-          {SIDEBAR_ROUTES.map((route) => {
+      <nav aria-label='Primary clinical workflow menu' className='min-w-0'>
+        <div className='flex items-center justify-between px-2 pb-2'>
+          <p className='text-[11px] font-bold uppercase tracking-[0.16em] text-muted-foreground'>
+            Workflow Menu
+          </p>
+          <span className='text-[10px] font-semibold text-teal-600 dark:text-teal-400 bg-teal-500/10 px-1.5 py-0.5 rounded-md'>
+            5 Steps
+          </span>
+        </div>
+        <ul className='space-y-1.5'>
+          {SIDEBAR_ROUTES.map((route, idx) => {
             const isActive = route.id === activeRouteId;
             return (
               <li key={route.id}>
@@ -70,24 +76,34 @@ export function WorkflowSidebarNav({
                   onClick={() => onSelect(route.id)}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                    'flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-sm font-bold transition-colors duration-200',
+                    'group flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2.5 text-left text-sm font-bold transition-all duration-200',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                     isActive
-                      ? 'bg-primary text-primary-foreground shadow-xs'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                      ? 'bg-primary text-primary-foreground shadow-xs translate-x-0.5'
+                      : 'text-muted-foreground hover:bg-muted/80 hover:text-foreground hover:translate-x-0.5',
                   )}
                 >
                   <RouteIcon
                     iconKey={route.iconKey}
-                    className={cn('mt-0.5 size-4 shrink-0', isActive ? 'opacity-100' : 'opacity-70')}
+                    className={cn('mt-0.5 size-4 shrink-0 transition-transform duration-200 group-hover:scale-110', isActive ? 'opacity-100' : 'opacity-70')}
                   />
                   <span className='min-w-0 flex-1'>
-                    <span className='flex items-center gap-2'>
+                    <span className='flex items-center gap-1.5 flex-wrap'>
+                      <span className='text-[11px] font-mono opacity-60'>0{idx + 1}.</span>
                       <span className='truncate'>{route.label}</span>
-                      {route.mode === 'focus' ? (
+                      {route.id === 'preintake' ? (
                         <span
                           className={cn(
-                            'shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide',
+                            'shrink-0 rounded-full px-1.5 py-0.2 text-[10px] font-extrabold uppercase tracking-wide',
+                            isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-teal-500/15 text-teal-700 dark:text-teal-400 border border-teal-500/20',
+                          )}
+                        >
+                          Pre-Visit
+                        </span>
+                      ) : route.mode === 'focus' ? (
+                        <span
+                          className={cn(
+                            'shrink-0 rounded-full px-1.5 py-0.2 text-[10px] font-extrabold uppercase tracking-wide',
                             isActive ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground',
                           )}
                         >

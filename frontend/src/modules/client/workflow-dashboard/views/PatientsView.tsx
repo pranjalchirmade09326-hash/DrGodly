@@ -11,7 +11,7 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, Search, Users } from 'lucide-react';
+import { ArrowRight, ClipboardCheck, Search, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -82,18 +82,23 @@ export function PatientsView({
       ) : (
         <ul className='divide-y divide-border/70'>
           {results.map((record) => (
-            <li key={record.id}>
+            <li
+              key={record.id}
+              className='group flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors duration-200 hover:bg-muted/60 sm:px-5'
+            >
               <button
                 type='button'
                 onClick={() => onNavigate('patient', { id: record.id })}
                 aria-label={`Open patient dashboard for ${record.name}, medical record number ${record.mrn}`}
-                className='flex w-full flex-wrap items-center gap-3 px-4 py-3.5 text-left transition-colors duration-200 hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-5'
+                className='flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring'
               >
                 <PatientAvatar initials={record.initials} name={record.name} size='md' />
 
                 <div className='min-w-0 flex-1'>
                   <div className='flex flex-wrap items-center gap-2'>
-                    <p className='truncate text-xs font-black text-foreground'>{record.name}</p>
+                    <p className='truncate text-xs font-black text-foreground transition-colors group-hover:text-primary'>
+                      {record.name}
+                    </p>
                     <span className='text-[11px] font-semibold text-muted-foreground'>
                       {record.age} yrs · {record.sex}
                     </span>
@@ -107,21 +112,39 @@ export function PatientsView({
                     MRN {record.mrn} · {record.bloodType} · {record.primaryClinician}
                   </p>
                 </div>
-
-                <div className='flex shrink-0 items-center gap-3'>
-                  <div className='hidden text-right sm:block'>
-                    <p className='font-mono text-[11px] font-bold text-foreground'>{summariseVitals(record)}</p>
-                    <p className='text-[11px] text-muted-foreground'>Synced {record.lastSync}</p>
-                  </div>
-                  <Badge
-                    variant='outline'
-                    className='hidden shrink-0 border-primary/25 bg-primary/5 text-[11px] font-bold text-primary md:inline-flex'
-                  >
-                    {record.alerts.length > 0 ? `${record.alerts.length} open alert` : 'No alerts'}
-                  </Badge>
-                  <ArrowRight className='size-4 shrink-0 text-muted-foreground' />
-                </div>
               </button>
+
+              <div className='flex shrink-0 items-center gap-2.5'>
+                <div className='hidden text-right sm:block'>
+                  <p className='font-mono text-[11px] font-bold text-foreground'>{summariseVitals(record)}</p>
+                  <p className='text-[11px] text-muted-foreground'>Synced {record.lastSync}</p>
+                </div>
+                <Button
+                  type='button'
+                  variant='outline'
+                  size='sm'
+                  onClick={() => onNavigate('preintake', { id: record.id })}
+                  title='Start Pre-Intake Screening'
+                  className='h-8 rounded-lg border-primary/30 bg-primary/5 px-2.5 text-[11px] font-bold text-primary hover:bg-primary hover:text-primary-foreground'
+                >
+                  <ClipboardCheck className='mr-1.5 size-3.5' />
+                  Pre-Intake
+                </Button>
+                <Badge
+                  variant='outline'
+                  className='hidden shrink-0 border-primary/25 bg-primary/5 text-[11px] font-bold text-primary md:inline-flex'
+                >
+                  {record.alerts.length > 0 ? `${record.alerts.length} open alert` : 'No alerts'}
+                </Badge>
+                <button
+                  type='button'
+                  onClick={() => onNavigate('patient', { id: record.id })}
+                  aria-label={`Open patient dashboard for ${record.name}`}
+                  className='rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+                >
+                  <ArrowRight className='size-4' />
+                </button>
+              </div>
             </li>
           ))}
         </ul>

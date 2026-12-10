@@ -12,7 +12,7 @@
  */
 
 import React from 'react';
-import { CalendarPlus, Pill, UserPen } from 'lucide-react';
+import { CalendarPlus, ClipboardCheck, Pill, UserPen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import type { ActiveMedication, PatientRecord } from '../../data/mockWorkflowData';
@@ -39,6 +39,14 @@ export function ActionPanel({
         >
           <CalendarPlus className='mr-2.5 size-4 shrink-0' />
           Schedule appointment
+        </Button>
+        <Button
+          variant='outline'
+          onClick={() => onNavigate('preintake', { id: record.id })}
+          className='h-11 w-full justify-start rounded-2xl border-border px-4 text-xs font-bold hover:bg-primary/5 hover:text-primary'
+        >
+          <ClipboardCheck className='mr-2.5 size-4 shrink-0 text-primary' />
+          Review pre-intake visit
         </Button>
         <Button
           variant='outline'

@@ -16,8 +16,10 @@ import {
   Activity,
   ArrowRight,
   CalendarClock,
+  ClipboardCheck,
   ClipboardList,
   ShieldAlert,
+  Sparkles,
   Users,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -67,40 +69,47 @@ export function OverviewView({ onNavigate }: { onNavigate: (routeId: WorkflowRou
         </div>
       </section>
 
-      {/* Workflow entry point, so the focus route is reachable from the landing view. */}
+      {/* Workflow entry point, showing the step pipeline leading into preintake and patient focus */}
       <section
         aria-labelledby='overview-workflow-heading'
-        className='rounded-3xl border border-primary/25 bg-primary/5 p-4 sm:p-5'
+        className='rounded-3xl border border-primary/25 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-4 sm:p-5'
       >
-        <div className='flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between'>
+        <div className='flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
           <div className='min-w-0'>
-            <h2 id='overview-workflow-heading' className='text-sm font-extrabold tracking-tight text-foreground'>
-              Workflow routes
-            </h2>
+            <div className='flex items-center gap-2'>
+              <Sparkles className='size-4 text-primary' />
+              <h2 id='overview-workflow-heading' className='text-sm font-extrabold tracking-tight text-foreground'>
+                Clinical Workflow Navigation Menu
+              </h2>
+            </div>
             <p className='mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground'>
-              Opening a patient record switches the route to <span className='font-mono font-bold text-foreground'>#/patient</span>,
-              unmounts this sidebar and every widget on this page, and gives the patient dashboard the whole viewport.
+              Follow the automated intake pipeline: review patient self-reported triage in <span className='font-mono font-bold text-foreground'>#/preintake</span>,
+              then transition seamlessly into dedicated isolated examination mode at <span className='font-mono font-bold text-foreground'>#/patient</span>.
             </p>
           </div>
           <div className='flex flex-wrap items-center gap-2.5'>
-            {SIDEBAR_ROUTES.filter((route) => route.mode === 'focus').map((route) => (
-              <Button
-                key={route.id}
-                onClick={() => onNavigate(route.id, { id: 'pt-louise' })}
-                className='h-10 shrink-0 rounded-xl px-4 text-xs font-bold'
-              >
-                <RouteIcon iconKey={route.iconKey} className='mr-2 size-4' />
-                Open patient dashboard
-                <ArrowRight className='ml-2 size-4' />
-              </Button>
-            ))}
+            <Button
+              variant='outline'
+              onClick={() => onNavigate('preintake', { id: 'pt-louise' })}
+              className='h-10 shrink-0 rounded-xl border-primary/30 bg-card px-4 text-xs font-bold text-primary hover:bg-primary/10'
+            >
+              <ClipboardCheck className='mr-2 size-4 text-primary' />
+              Step 1: Start Pre-Intake
+            </Button>
+            <Button
+              onClick={() => onNavigate('patient', { id: 'pt-louise' })}
+              className='h-10 shrink-0 rounded-xl px-4 text-xs font-bold shadow-sm'
+            >
+              Step 2: Patient Focus
+              <ArrowRight className='ml-2 size-4' />
+            </Button>
             <Button
               variant='outline'
               onClick={() => onNavigate('patients')}
               className='h-10 shrink-0 rounded-xl text-xs font-bold'
             >
               <Users className='mr-2 size-4' />
-              Browse panel
+              Browse Panel
             </Button>
           </div>
         </div>
@@ -134,15 +143,27 @@ export function OverviewView({ onNavigate }: { onNavigate: (routeId: WorkflowRou
                 <span className='shrink-0 rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[11px] font-bold text-muted-foreground'>
                   {row.channel}
                 </span>
-                <Button
-                  variant='ghost'
-                  size='sm'
-                  onClick={() => onNavigate('patient', { id: 'pt-louise' })}
-                  className='shrink-0 rounded-lg text-[11px] font-bold text-primary hover:bg-primary/10'
-                >
-                  Record
-                  <ArrowRight className='ml-1 size-3.5' />
-                </Button>
+                <div className='flex items-center gap-1.5'>
+                  <Button
+                    variant='ghost'
+                    size='sm'
+                    onClick={() => onNavigate('preintake', { id: 'pt-louise' })}
+                    title='Review Pre-Intake'
+                    className='shrink-0 rounded-lg text-[11px] font-bold text-primary hover:bg-primary/10'
+                  >
+                    <ClipboardCheck className='mr-1 size-3' />
+                    Pre-Intake
+                  </Button>
+                  <Button
+                    variant='outline'
+                    size='sm'
+                    onClick={() => onNavigate('patient', { id: 'pt-louise' })}
+                    className='shrink-0 rounded-lg text-[11px] font-bold hover:bg-muted'
+                  >
+                    Focus
+                    <ArrowRight className='ml-1 size-3' />
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>

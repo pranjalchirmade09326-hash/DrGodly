@@ -33,6 +33,7 @@ import { OutletTraceBar, UnmappedRoute, WorkflowFocusBar, WorkflowTopbar } from 
 import { OverviewView } from './views/OverviewView';
 import { PatientsView } from './views/PatientsView';
 import { AppointmentsView } from './views/AppointmentsView';
+import { PreIntakeView } from './views/PreIntakeView';
 import { PatientFocusView } from './views/PatientFocusView';
 
 export function WorkflowDashboard() {
@@ -78,6 +79,8 @@ export function WorkflowDashboard() {
         return <PatientsView onNavigate={handleNavigate} />;
       case 'appointments':
         return <AppointmentsView onNavigate={handleNavigate} />;
+      case 'preintake':
+        return <PreIntakeView onNavigate={handleNavigate} patientId={getPatientIdFromLocation(location)} />;
       case 'patient':
         return <PatientFocusView record={record ?? getPatientRecord(undefined)} onNavigate={handleNavigate} />;
       default:
