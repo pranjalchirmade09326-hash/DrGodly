@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 
@@ -8,14 +9,16 @@ from fastapi import FastAPI
 from fastmcp import FastMCP
 from fastmcp.server.providers.openapi import MCPType, RouteMap
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import JSONResponse, Response
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.auth.decode_token import decode_token
 from app.core.config import settings
 
+logger = logging.getLogger("fhir_mcp")
+
 # ---------------------------------------------------------------------------
-# 0. Only expose read (GET) access, and only for these FHIR resource groups.
+# 0. Expose read (GET) access for clinical FHIR & terminology/vitals resources.
 #    Tags must match the `tags=[...]` used in fhir-server's api_router.include_router() calls.
 # ---------------------------------------------------------------------------
 EXPOSED_RESOURCE_TAGS = {
@@ -35,6 +38,21 @@ EXPOSED_RESOURCE_TAGS = {
     "Conditions",
     "DiagnosticReports",
     "DocumentReferences",
+    "AllergyIntolerances",
+    "CarePlans",
+    "CareTeams",
+    "Tasks",
+    "RiskAssessments",
+    "Flags",
+    "PlanDefinitions",
+    "ActivityDefinitions",
+    "Procedures",
+    "Medications",
+    "RelatedPersons",
+    "Specimens",
+    "Immunizations",
+    "Vitals",
+    "Terminology",
 }
 
 route_maps = [
@@ -44,6 +62,23 @@ route_maps = [
     # Everything else (other resources, and any non-GET method) is excluded.
     RouteMap(mcp_type=MCPType.EXCLUDE),
 ]
+
+_FALLBACK_OPENAPI_SPEC = {
+    "openapi": "3.1.0",
+    "info": {"title": "FHIR Server (Fallback)", "version": "1.0.0"},
+    "paths": {},
+}
+
+
+def _load_openapi_spec() -> tuple[dict, bool]:
+    """Fetch OpenAPI spec from fhir-server, returning (spec, from_upstream)."""
+    try:
+        resp = httpx.get(settings.OPENAPI_SPEC, timeout=20.0)
+        resp.raise_for_status()
+        return resp.json(), True
+    except Exception as exc:
+        logger.warning("Could not fetch OpenAPI spec from %s (%s); using fallback", settings.OPENAPI_SPEC, exc)
+        return _FALLBACK_OPENAPI_SPEC, False
 
 # ---------------------------------------------------------------------------
 # 1. ContextVar for per-request auth token (concurrency-safe)
@@ -72,7 +107,7 @@ client = httpx.AsyncClient(
 # ---------------------------------------------------------------------------
 # 3. Load the OpenAPI spec and build the FastMCP server
 # ---------------------------------------------------------------------------
-openapi_spec = httpx.get(settings.OPENAPI_SPEC).json()
+openapi_spec, _spec_loaded_from_upstream = _load_openapi_spec()
 
 mcp = FastMCP.from_openapi(
     openapi_spec=openapi_spec,
@@ -92,9 +127,10 @@ mcp_app = mcp.http_app(path="/", transport="streamable-http")
 # ---------------------------------------------------------------------------
 class AuthForwardingMiddleware:
     """
-    ASGI (Asynchronous Server Gateway Interface) middleware that reads the incoming Authorization header and stores it
-    in `current_token` so that BearerAuth can forward it to the FHIR backend.
-    Returns 401 if the header is missing on MCP routes.
+    ASGI middleware that validates incoming Bearer JWTs on `/mcp` routes and
+    stores the raw Authorization header in `current_token` so `BearerAuth` can
+    forward it to the FHIR backend. Non-`/mcp` paths (e.g. `/health`, `/docs`)
+    pass through without requiring an Authorization header.
     """
 
     def __init__(self, app: ASGIApp):
@@ -106,38 +142,42 @@ class AuthForwardingMiddleware:
             return
 
         request = Request(scope)
-        auth_header = request.headers.get("authorization")
+        if not request.url.path.startswith("/mcp"):
+            await self.app(scope, receive, send)
+            return
 
-        # Only enforce auth on the /mcp endpoint
-        if request.url.path.startswith("/mcp"):
-            if not auth_header or not auth_header.startswith("Bearer "):
-                response = Response("Missing Authorization header", status_code=401)
+        auth_header = request.headers.get("authorization")
+        if not auth_header or not auth_header.startswith("Bearer "):
+            if settings.ENVIRONMENT == "development" and settings.SKIP_AUTH_IN_DEV:
+                token = current_token.set(auth_header)
+                try:
+                    await self.app(scope, receive, send)
+                finally:
+                    current_token.reset(token)
+                return
+            response = Response("Missing Authorization header", status_code=401)
+            await response(scope, receive, send)
+            return
+
+        # Set and validate the token for the duration of this /mcp request
+        extracted_token = auth_header.split(" ", 1)[1]
+        if not (settings.ENVIRONMENT == "development" and settings.SKIP_AUTH_IN_DEV):
+            try:
+                decode_token(extracted_token)
+            except jwt.ExpiredSignatureError:
+                response = Response("Token expired", status_code=401)
+                await response(scope, receive, send)
+                return
+            except jwt.InvalidTokenError:
+                response = Response("Invalid token", status_code=401)
+                await response(scope, receive, send)
+                return
+            except Exception:
+                response = Response("Invalid or expired token", status_code=401)
                 await response(scope, receive, send)
                 return
 
-        # Set the token for the duration of this request
-        extracted_token = auth_header.split(" ")[1]
-        print(extracted_token)
-        try:
-            decode_token(extracted_token)
-        except jwt.ExpiredSignatureError:
-            response = Response("Token expired", status_code=401)
-            print("Token expired")
-            await response(scope, receive, send)
-            return
-        except jwt.InvalidTokenError:
-            response = Response("Invalid token", status_code=401)
-            print("Invalid token")
-            await response(scope, receive, send)
-            return
-        except Exception:
-            response = Response("Invalid or expired token", status_code=401)
-            print("Invalid or expired token")
-            await response(scope, receive, send)
-            return
-
         token = current_token.set(auth_header)
-
         try:
             await self.app(scope, receive, send)
         finally:
@@ -154,8 +194,19 @@ async def lifespan(app: FastAPI):
         yield
 
 
-app = FastAPI(lifespan=lifespan)
+app = FastAPI(title="FHIR MCP Gateway", version="0.1.0", lifespan=lifespan)
 app.add_middleware(AuthForwardingMiddleware)  # type: ignore[arg-type]
+
+
+@app.get("/health", tags=["Health"], operation_id="health_check")
+async def health_check():
+    return {
+        "status": "ok",
+        "openapi_loaded": _spec_loaded_from_upstream,
+        "exposed_tags": sorted(EXPOSED_RESOURCE_TAGS),
+    }
+
+
 app.mount("/mcp", mcp_app)
 
 # ---------------------------------------------------------------------------
@@ -163,5 +214,3 @@ app.mount("/mcp", mcp_app)
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=8002)
-
-# npx @modelcontextprotocol/inspector

@@ -13,3 +13,8 @@ dependencies = [
     "redis>=8.0.0",
     "strawberry-graphql[fastapi]>=0.321.0",
 ]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]

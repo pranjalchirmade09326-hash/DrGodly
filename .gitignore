@@ -37,6 +37,12 @@ __pycache__/
 prisma/generated/
 */prisma/generated/
 
+# Local SQLite databases & journals
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
 # Logs & temp
 *.log
 npm-debug.log*

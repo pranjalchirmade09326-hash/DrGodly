@@ -2,7 +2,7 @@ import time
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from sqlalchemy import event
+from sqlalchemy import BigInteger, Sequence as SASequence, event, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import declarative_base
 
@@ -12,6 +12,50 @@ from app.core.logging import get_logger
 logger = get_logger(__name__)
 
 StagingBase = declarative_base()
+
+_sqlite_compat_installed = False
+
+
+def _configure_sqlite_compat() -> None:
+    """Simulate Postgres sequences and BigInteger PKs on SQLite dev DBs."""
+    global _sqlite_compat_installed
+    if _sqlite_compat_installed:
+        return
+
+    for table in StagingBase.metadata.tables.values():
+        for col in table.columns:
+            sd = col.server_default
+            if sd is None:
+                continue
+            arg = getattr(sd, "arg", None)
+            if arg is not None and type(arg).__name__ == "next_value":
+                col.server_default = None
+
+    @event.listens_for(StagingBase, "before_insert", propagate=True)
+    def _simulate_sqlite_keys(mapper, connection, target) -> None:
+        if connection.dialect.name != "sqlite":
+            return
+        for col in mapper.local_table.columns:
+            if isinstance(col.default, SASequence) and getattr(target, col.name, None) is None:
+                seq: SASequence = col.default
+                start = seq.start or 10000
+                inc = seq.increment or 1
+                next_val = connection.execute(
+                    text(
+                        f"SELECT COALESCE(MAX({col.name}), {start - inc}) + {inc} FROM {mapper.local_table.name}"
+                    )
+                ).scalar()
+                setattr(target, col.name, int(next_val or start))
+        pk_cols = list(mapper.local_table.primary_key.columns)
+        if len(pk_cols) == 1 and isinstance(pk_cols[0].type, BigInteger):
+            pk_col = pk_cols[0]
+            if getattr(target, pk_col.name, None) is None:
+                next_pk = connection.execute(
+                    text(f"SELECT COALESCE(MAX({pk_col.name}), 0) + 1 FROM {mapper.local_table.name}")
+                ).scalar()
+                setattr(target, pk_col.name, int(next_pk or 1))
+
+    _sqlite_compat_installed = True
 
 
 def _install_query_listeners(engine) -> None:
@@ -66,6 +110,7 @@ def _install_query_listeners(engine) -> None:
 
 class Database:
     def __init__(self, db_url: str):
+        self.db_url = db_url
         self.engine = create_async_engine(db_url, echo=False)
         self.session_maker = async_sessionmaker(
             bind=self.engine,
@@ -73,6 +118,13 @@ class Database:
             expire_on_commit=False,
         )
         _install_query_listeners(self.engine)
+
+    async def init_dev_sqlite(self) -> None:
+        if self.engine.dialect.name == "sqlite" and ":memory:" not in self.db_url:
+            _configure_sqlite_compat()
+            async with self.engine.begin() as conn:
+                await conn.run_sync(StagingBase.metadata.create_all)
+            logger.info("Initialized local SQLite schema for fhir-staging development mode.")
 
     async def disconnect(self):
         await self.engine.dispose()

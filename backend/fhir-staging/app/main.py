@@ -123,6 +123,7 @@ async def lifespan(app: FastAPI):
         )
 
     mount_routers(app)
+    await db.init_dev_sqlite()
 
     yield
 
