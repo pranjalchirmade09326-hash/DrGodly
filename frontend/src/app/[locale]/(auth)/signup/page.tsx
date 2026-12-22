@@ -368,6 +368,7 @@ export default function SignupPage() {
                 />
                 <button
                   type="button"
+                  suppressHydrationWarning
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   aria-label={showPassword ? "Hide password" : "Show password"}
@@ -424,6 +425,7 @@ export default function SignupPage() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
+                suppressHydrationWarning
                 onClick={() => {
                   setRole("doctor");
                   setFullName("Dr. Arjun Mehta");
@@ -440,6 +442,7 @@ export default function SignupPage() {
               <span aria-hidden="true">·</span>
               <button
                 type="button"
+                suppressHydrationWarning
                 onClick={() => {
                   setRole("patient");
                   setFullName("Louise Reed");

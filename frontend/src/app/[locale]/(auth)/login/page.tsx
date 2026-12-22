@@ -385,6 +385,7 @@ export default function LoginPage() {
                       />
                       <button
                         type="button"
+                        suppressHydrationWarning
                         onClick={() => setShowPassword(!showPassword)}
                         className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         aria-label={showPassword ? "Hide password" : "Show password"}
@@ -433,6 +434,7 @@ export default function LoginPage() {
                   <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <button
                       type="button"
+                      suppressHydrationWarning
                       onClick={() => startDemoSession("doctor")}
                       disabled={isLoading}
                       className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
@@ -452,6 +454,7 @@ export default function LoginPage() {
 
                     <button
                       type="button"
+                      suppressHydrationWarning
                       onClick={() => startDemoSession("patient")}
                       disabled={isLoading}
                       className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left transition-colors hover:border-primary/40 hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
